@@ -77,7 +77,7 @@ PRESET_HELP = {
     "Gleichverteilte Flüsse": "Jedes Paar hat einen zufälligen Fluss von 0 bis 9: dichte Matrix, alle Bauteile hängen aneinander.",
     "Dünn besetzt": "Nur ein Teil der Paare hat Fluss: der Flussgraph zerfällt häufig, Teile ohne Weg zu einem Pad fallen in die Mitte.",
     "Schwache Anker": "Das Pad-Gewicht ist ein Viertel des Grundgewichts: die Bauteile klumpen in der Mitte, die Rundung wird schlechter.",
-    "Zwölf Bauteile": "Zwölf Bauteile auf dem 3×4-Raster: nicht aufzählbar; verglichen wird mit der besten von 100 steilsten Abstiegen (obere Grenze der Lücke).",
+    "Zwölf Bauteile": "Zwölf Bauteile auf dem 3×4-Raster: nicht aufzählbar; verglichen wird mit der besten von 100 steilsten Abstiegen (die Lücke ist eine untere Grenze der wahren Lücke).",
 }
 
 

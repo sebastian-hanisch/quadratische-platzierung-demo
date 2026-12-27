@@ -103,9 +103,9 @@ with st.expander("So funktioniert es", expanded=True):
         """
 1. **Anker:** `p` feste Pads liegen auf einem Ring um das Raster; jedes hängt mit einem Gewicht an zwei zufälligen Bauteilen (Grundgewicht: der auf eine ganze Zahl gerundete Median der positiven Flüsse, mindestens 1).
 2. **Das System:** je Achse `(L + diag(W)) x = b` mit der Laplace-Matrix `L = diag(Σ F) − F`, den Pad-Gewichten `W` je Bauteil und `b = Σ Gewicht · Pad-Lage`. Ohne Pads ist es singulär: alle Bauteile liegen auf demselben Punkt (hier hält ein schwacher Anker in der Mitte das System lösbar).
-3. **Rundung:** die Zuordnung, die die Summe der Abstandsquadrate zwischen stetigem Ort und Platz minimiert. Die **Überlappung** zählt, wie viele Bauteile mit einem anderen denselben nächsten Platz haben: das muss die Zuordnung auflösen.
+3. **Rundung:** die Zuordnung, die die Summe der Abstandsquadrate zwischen stetigem Ort und Platz minimiert. Die **Überlappung** ist n minus die Zahl der verschiedenen nächsten Plätze (so viele Bauteile sind dort überzählig): das muss die Zuordnung auflösen.
 4. **Umgewichtung:** je Achse `F / max(|Δ|, 0,3)` statt `F`, einige Male neu gerechnet: die lineare (Manhattan-)Länge sinkt, die Bauteile rücken zusammen.
-5. **Die Lücke:** (Kosten − Vergleichswert) / Vergleichswert. Bis n = 9 ist der Vergleichswert das aufgezählte Optimum, ab n = 12 die beste von 100 steilsten Abstiegen (obere Grenze der Lücke). Die quadratische Zielfunktion ist **keine Schranke** der Kosten.
+5. **Die Lücke:** (Kosten − Vergleichswert) / Vergleichswert. Bis n = 9 ist der Vergleichswert das aufgezählte Optimum, ab n = 12 die beste von 100 steilsten Abstiegen (dann ist die Lücke eine untere Grenze der wahren Lücke). Die quadratische Zielfunktion ist **keine Schranke** der Kosten.
 6. **Feste Instanzen:** Vergleiche laufen über feste Seeds (n = 8: 20 Instanzen je Familie, n = 12: 5), nie über einen einzelnen.
         """
     )
@@ -143,7 +143,7 @@ m1, m2, m3 = st.columns(3)
 m4, m5 = st.columns(2)
 m1.metric("Lücke, quadratisch", pct(q["gap"], 1), delta=f"Kosten {num(q['cost'])}", delta_color="off", help="Kosten der Anordnung nach der Rundung der quadratischen Platzierung, gegen den Vergleichswert.")
 m2.metric(f"Lücke, {settings.reweights} Umgewichtungen", pct(b["gap"], 1), delta=f"Kosten {num(b['cost'])}", delta_color="off", help="Dasselbe nach den Umgewichtungen („Bound2Bound-artig“).")
-m3.metric("Streuung der stetigen Orte", de(q["spread"], 2), delta=f"Überlappung {q['overlap']} von {settings.n}", delta_color="off", help="Streuung im Verhältnis zur Streuung der Plätze (0 = ein Punkt); Überlappung: Bauteile mit demselben nächsten Platz wie ein anderes.")
+m3.metric("Streuung der stetigen Orte", de(q["spread"], 2), delta=f"Überlappung {q['overlap']} von {settings.n}", delta_color="off", help="Streuung im Verhältnis zur Streuung der Plätze (0 = ein Punkt); Überlappung: n minus die Zahl der verschiedenen nächsten Plätze.")
 m4.metric(ref_label, num(v["ref"]), help="Die kleinsten Kosten aller n! Anordnungen (aufgezählt)." if v["exact"] else "Die beste von 100 steilsten Abstiegen aus Zufallsstarts: eine obere Schranke des Optimums.")
 m5.metric("Pads", padtext(settings.pads), delta=(f"Gewicht ×{settings.factor:g}" if settings.pads else None), delta_color="off")
 c1, c2 = st.columns(2)
@@ -265,7 +265,7 @@ st.markdown("---")
 # --- Experiment 5: große Instanzen --------------------------------------------------------------------------------------------------------------
 
 st.subheader("🔬 Experiment 5: Jenseits der Aufzählung")
-st.caption(f"Für n = {C.LARGE_SWEEP_N}: die quadratische Platzierung und die Umgewichtung gegen die beste von {C.STARTS} steilsten Abstiegen (obere Grenze der Lücke), je Familie {len(C.LARGE_SEEDS)} feste Instanzen, vier und acht Pads.")
+st.caption(f"Für n = {C.LARGE_SWEEP_N}: die quadratische Platzierung und die Umgewichtung gegen die beste von {C.STARTS} steilsten Abstiegen (die Lücke ist dann eine untere Grenze der wahren Lücke), je Familie {len(C.LARGE_SEEDS)} feste Instanzen, vier und acht Pads.")
 if not st.session_state.get("large_ok"):
     st.info("Die Rechnung dauert rund eine Minute (auf Streamlit Cloud länger). Mit dem Knopf starten:")
     if st.button(f"⏱️ Große Instanzen rechnen (n = {C.LARGE_SWEEP_N})", key="large_button"):
@@ -298,9 +298,9 @@ st.markdown(
 | **Die Pads sind erfunden** | Zahl, Ort, Gewicht und Verbindungen der Pads sind eigene Erfindungen; eine andere Ankeranordnung kann die Lücken ändern. Aussagen gelten für diese Anker. | – |
 | **Die sechs Familien sind erfunden** | Echte Platinen haben andere Strukturen; „dünn besetzte Flüsse zerfallen in Teile ohne Anker“ gilt nur für diese Familien. | – |
 | **Die Rundung ist die einfachste Legalisierung** | Eine Zuordnung löst die Überlappung auf, ohne die Dichte zu beachten; die Look-ahead-Legalisierung und die Detailplatzierung sind hier nicht gebaut. | Stück 10, Stück 12 |
-| **Die Umgewichtung ist „Bound2Bound-artig“** | Sie kennt nur 2-Pin-Verbindungen und kein Netz mit Pins an den Rändern; Bound2Bound der Literatur ist nicht gebaut und nicht nachgelesen. | – |
+| **Die Umgewichtung ist „Bound2Bound-artig“** | Sie kennt nur 2-Pin-Verbindungen und kein Netz mit Pins an den Rändern; Bound2Bound der Literatur ist nicht gebaut (gelesen ist die Beschreibung in der SimPL-Arbeit). | – |
 | **Keine Schranke** | Die quadratische Zielfunktion ist keine untere Schranke der Manhattan-Kosten; die Lücke misst gegen das Optimum oder die beste gefundene Lösung, nie gegen einen Beweis. | Stück 3 bis 8 |
-| **Vergleichswert ab n = 12** | Die beste von 100 Abstiegen ist eine obere Grenze des Optimums, die Lücke eine obere Grenze der wahren Lücke. | – |
+| **Vergleichswert ab n = 12** | Die beste von 100 Abstiegen ist eine obere Grenze des Optimums, die Lücke deshalb eine untere Grenze der wahren Lücke. | – |
 | **Wenige Instanzen** | n = 8: 20 Instanzen je Familie (Pad-Gewicht und Umgewichtungen: 10), n = 12: 5; kleine Unterschiede sind nicht belastbar. | – |
 """
 )
@@ -325,9 +325,9 @@ Das ist der Grundgedanke von Bound2Bound für 2-Pin-Verbindungen; die Fassung hi
 
 **Streuung, Überlappung.** Streuung = Summe der Standardabweichungen der Orte je Achse, geteilt durch dieselbe Summe für die Plätze; Überlappung = $n$ minus Zahl der verschiedenen nächsten Plätze.
 
-**Lücke.** $(\mathrm{cost} - U)/U$ mit dem Vergleichswert $U$ (aufgezähltes Optimum bis $n = 9$, sonst die beste von 100 steilsten Abstiegen mit Zusatzterm: eine **obere** Grenze des Optimums, die Lücke ist dann eine obere Grenze der wahren Lücke).
+**Lücke.** $(\mathrm{cost} - U)/U$ mit dem Vergleichswert $U$ (aufgezähltes Optimum bis $n = 9$, sonst die beste von 100 steilsten Abstiegen mit Zusatzterm: eine **obere** Grenze des Optimums, die Lücke ist dann eine **untere** Grenze der wahren Lücke).
 
-**Literatur.** Quadratische Platzierung und Bound2Bound-Netzmodell (Kraftwerk, Kraftwerk2, SimPL: Kim, Lee, Markov): Angaben aus der Fachliteratur übernommen, hier **nicht nachgelesen**; Selbstangaben der Autoren zur Güte werden nicht übernommen.
+**Literatur.** Quadratische Platzierung und Bound2Bound-Netzmodell: Kim, Lee, Markov, *SimPL* (gelesen, Abschnitte I bis IV; dort bekommt ein 2-Pin-Netz eine Kante mit Gewicht 1/Länge, größere Netze werden nach der Lage der Pins zerlegt). Kraftwerk und Kraftwerk2 sind **nicht nachgelesen**; Selbstangaben der Autoren zur Güte werden nicht übernommen.
 Das Gleichungssystem, der Kollaps ohne Anker, die Umgewichtung und die Rundung sind **eigene** Herleitungen und werden durch Tests (Handrechnung, Aufzählung, `scipy`) geprüft. Die Zahlen dieser Demo sind eigene Rechnungen an eigenen, erfundenen Familien und Pads.
         """
     )

@@ -23,13 +23,13 @@ def test_system_verdict_with_pads_without_pads_and_for_a_large_instance():
     s = ev.Settings("netlist", 8, 35, 4, 1.0, 5)
     v = _v(_res(55, 0.10, 0.4, 4), _res(54, 0.08, 0.1, 5, 80.0))
     kind, text = ev.verdict_system(s, v)
-    assert kind == "success" and "Familie **Netzliste**, 8 Bauteile, Raster 2×4, Seed 35, 4 Pads, Pad-Gewicht ×1" in text and "0,40 der Streuung der Plätze, 4 von 8 Bauteilen" in text and "**55** gegen das aufgezählte Optimum 50 (Lücke **10,0 %**; mittlere Kosten aller Anordnungen 40,0 % über dem Optimum)" in text
+    assert kind == "success" and "Familie **Netzliste**, 8 Bauteile, Raster 2×4, Seed 35, 4 Pads, Pad-Gewicht ×1" in text and "0,40 der Streuung der Plätze, die 8 Bauteile haben nur 4 verschiedene nächste Plätze (Überlappung 4)" in text and "**55** gegen das aufgezählte Optimum 50 (Lücke **10,0 %**; mittlere Kosten aller Anordnungen 40,0 % über dem Optimum)" in text
     assert "Nach 5 Umgewichtungen: Streuung 0,10, stetige Länge 80 % der quadratischen Lösung, Kosten 54 (Lücke 8,0 %)" in text
     assert ev.verdict_system(s, _v(_res(60, 0.20), _res(60, 0.2)))[0] == "info"
     k0, t0 = ev.verdict_system(ev.Settings(pads=0), _v(_res(79, 0.58, 0.0, 7), _res(79, 0.58, 0.0, 7)))
-    assert k0 == "warning" and "ohne Pads ist das System singulär, **alle 8 Bauteile liegen auf demselben Punkt** (Streuung 0,00, 7 von 8 Bauteilen" in t0 and "Kosten 79 gegen das aufgezählte Optimum 50 (Lücke 58,0 %; die mittleren Kosten aller Anordnungen liegen 40,0 % darüber)" in t0
+    assert k0 == "warning" and "ohne Pads ist das System singulär, **alle 8 Bauteile liegen auf demselben Punkt** (Streuung 0,00, die 8 Bauteile haben nur einen nächsten Platz (Überlappung 7)" in t0 and "Kosten 79 gegen das aufgezählte Optimum 50 (Lücke 58,0 %; die mittleren Kosten aller Anordnungen liegen 40,0 % darüber)" in t0
     big = _v(_res(106, 0.269, 0.21, 10), _res(98, 0.18, 0.03, 10, 70.0), ref=83.5, exact=False, mean=None)
-    assert "die beste von 100 Abstiegen (obere Grenze) 83,5" in ev.verdict_system(ev.Settings(n=12), big)[1] and "mittlere Kosten" not in ev.verdict_system(ev.Settings(n=12), big)[1]
+    assert "die beste von 100 Abstiegen (obere Grenze des Optimums) 83,5" in ev.verdict_system(ev.Settings(n=12), big)[1] and "mittlere Kosten" not in ev.verdict_system(ev.Settings(n=12), big)[1]
     assert "Pad-Gewicht ×0,25" in ev.verdict_system(ev.Settings(factor=0.25), v)[1]
 
 
@@ -38,6 +38,8 @@ def test_collapse_factor_and_reweight_verdicts():
     pc = [{"p": 0, "spread": 0.0, "overlap": 7, "gap": 0.58, "ref": 31}, {"p": 2, "spread": 0.53, "overlap": 6, "gap": 0.044, "ref": 40}]
     kind, text = ev.verdict_collapse(s, pc)
     assert kind == "info" and "0 Pads: Streuung 0,00, Überlappung 7, Lücke 58,0 %; 2 Pads: Streuung 0,53, Überlappung 6, Lücke 4,4 %" in text
+    # auf der Standardinstanz ist die Streuung nicht monoton in den Pads (0,53 / 0,69 / 0,47): der Satz darf kein Wachsen behaupten
+    assert "wächst die Streuung" not in text and "nicht immer mehr Streuung" in text
     fc = [{"factor": 0.25, "spread": 0.27, "overlap": 5, "gap": 0.095, "ref": 1}, {"factor": 4.0, "spread": 1.21, "overlap": 3, "gap": 0.01, "ref": 1}]
     text = ev.verdict_factor(s, fc)[1]
     assert "×0,25: Streuung 0,27, Lücke 9,5 %; ×4: Streuung 1,21, Lücke 1,0 %" in text and "4 Pads" in text
@@ -52,7 +54,8 @@ def test_sweep_pads_verdict_counts():
     kind, text = ev.verdict_sweep_pads(8, rows)
     assert kind == "info" and "Bei n = 8, Median der Lücke der quadratischen Platzierung über 2 Instanzen je Zahl der Pads" in text and "0 Pads: 39,0 % (Zufall 42 %); 4 Pads: 9,5 % (Zufall 30 %); 8 Pads: 6,0 % (Zufall 30 %)" in text
     assert "4 Pads: besser in 1, schlechter in 1 von 2; 8 Pads: besser in 2, schlechter in 0 von 2" in text and "treffen quadratisch 0, 1, 0 und umgewichtet 0, 0, 1 Instanzen (0, 4, 8 Pads)" in text and "obere Grenze" not in text
-    assert "obere Grenze der Lücke" in ev.verdict_sweep_pads(12, [_row(4, exact=False, mean=float("nan"))])[1]
+    large = ev.verdict_sweep_pads(12, [_row(4, exact=False, mean=float("nan"))])[1]
+    assert "untere Grenze der wahren Lücke" in large and "obere Grenze der Lücke" not in large
 
 
 def test_sweep_factor_and_reweight_verdicts():

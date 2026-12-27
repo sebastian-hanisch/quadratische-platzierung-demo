@@ -6,6 +6,8 @@ import pytest
 
 import qpl_constants as C
 import qpl_evaluation as ev
+import qpl_place as Pl
+from qpl_instance import make_instance
 
 
 def pc(x):
@@ -51,6 +53,22 @@ def test_standard_instance_curves(standard):
         assert c["factor"] == f and c["spread"] == pytest.approx(sp, abs=0.006) and pc(c["gap"]) == pytest.approx(gap, abs=0.051)
     for c, (r, ln, sp, gap) in zip(ev.reweight_curve(s, v), [(0, 100.0, 0.69, 2.0), (1, 82.4, 0.46, 2.0), (2, 80.5, 0.38, 2.0), (5, 79.9, 0.33, 2.0), (10, 79.8, 0.31, 2.0), (20, 79.8, 0.31, 2.0)]):
         assert c["reweights"] == r and pc(c["length"]) == pytest.approx(ln, abs=0.06) and c["spread"] == pytest.approx(sp, abs=0.006) and pc(c["gap"]) == pytest.approx(gap, abs=0.051)
+
+
+def test_overlap_counts_surplus_parts_not_sharing_parts(standard):
+    """Überlappung = n − verschiedene nächste Plätze; „teilen sich den nächsten Platz“ wären auf der Standardinstanz 6, nicht 4."""
+    s, v = standard
+    near = Pl.nearest_slots(v["inst"], v["q"]["X"]).tolist()
+    assert v["q"]["overlap"] == s.n - len(set(near)) == 4
+    assert sum(1 for p in near if near.count(p) > 1) == 6
+    text = ev.verdict_system(s, v)[1]
+    assert "die 8 Bauteile haben nur 4 verschiedene nächste Plätze (Überlappung 4)" in text and "teilen sich" not in text
+
+
+def test_without_pads_every_instance_rounds_to_the_same_arrangement():
+    """README: ohne Anker folgt die Anordnung allein aus der Gleichstandsregel (120 Instanzen mit n = 8)."""
+    perms = {tuple(int(p) for p in ev.solve_instance(make_instance(f, C.SWEEP_N, s), 0, s, 1.0, 0)["q"]["perm"]) for f in C.FAMILIES for s in C.SWEEP_SEEDS}
+    assert len(C.FAMILIES) * len(C.SWEEP_SEEDS) == 120 and len(perms) == 1
 
 
 def test_hand_example():

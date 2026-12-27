@@ -1,7 +1,7 @@
 """Kennzahlen, Vergleiche über Instanzen und Verdikte. Jedes Verdikt ist eine reine Funktion (Art, Text); die App ruft st.<Art>(Text).
 
 Alle Aussagen gelten für die gerechneten Instanzen, die sechs erfundenen Familien, die **erfundenen Pads** (Zahl, Ort, Gewicht, Verbindungen) und die **einfachen** Fassungen dieser Demo (quadratische Platzierung, Umgewichtung „Bound2Bound-artig“, Rundung durch Zuordnung); Zeiten stehen nie in Verdikten.
-Die Lücke ist (Kosten − Vergleichswert) / Vergleichswert; der Vergleichswert ist bis n = 9 das aufgezählte Optimum, ab n = 12 die beste von 100 Abstiegen (die Lücke ist dann eine **obere** Grenze der wahren Lücke)."""
+Die Lücke ist (Kosten − Vergleichswert) / Vergleichswert; der Vergleichswert ist bis n = 9 das aufgezählte Optimum, ab n = 12 die beste von 100 Abstiegen (die Lücke ist dann eine **untere** Grenze der wahren Lücke)."""
 
 from __future__ import annotations
 
@@ -177,7 +177,13 @@ def _head(s: Settings, v: dict) -> str:
 
 
 def _refname(v: dict) -> str:
-    return "das aufgezählte Optimum" if v["exact"] else "die beste von 100 Abstiegen (obere Grenze)"
+    return "das aufgezählte Optimum" if v["exact"] else "die beste von 100 Abstiegen (obere Grenze des Optimums)"
+
+
+def _overlap_text(overlap: int, n: int) -> str:
+    """Die Überlappung ist n − Zahl der verschiedenen nächsten Plätze."""
+    k = n - overlap
+    return f"die {n} Bauteile haben nur {'einen nächsten Platz' if k == 1 else f'{k} verschiedene nächste Plätze'} (Überlappung {overlap})"
 
 
 def verdict_system(s: Settings, v: dict):
@@ -185,11 +191,11 @@ def verdict_system(s: Settings, v: dict):
     q, b = v["q"], v["b"]
     n = s.n
     if s.pads == 0:
-        return "warning", (f"{_head(s, v)}: ohne Pads ist das System singulär, **alle {n} Bauteile liegen auf demselben Punkt** (Streuung {de(q['spread'], 2)}, {q['overlap']} von {n} Bauteilen teilen sich den nächsten Platz). "
+        return "warning", (f"{_head(s, v)}: ohne Pads ist das System singulär, **alle {n} Bauteile liegen auf demselben Punkt** (Streuung {de(q['spread'], 2)}, {_overlap_text(q['overlap'], n)}). "
                            f"Die Rundung ist beliebig: Kosten {num(q['cost'])} gegen {_refname(v)} {num(v['ref'])} (Lücke {pct(q['gap'], 1)}"
                            + (f"; die mittleren Kosten aller Anordnungen liegen {pct(v['gap_mean'], 1)} darüber" if v["mean"] is not None else "") + ").")
     kind = "success" if q["gap"] <= 0.10 else "info"
-    return kind, (f"{_head(s, v)}: die quadratische Platzierung streut die Bauteile auf {de(q['spread'], 2)} der Streuung der Plätze, {q['overlap']} von {n} Bauteilen teilen sich den nächsten Platz. Nach der Rundung durch eine Zuordnung kostet die Anordnung "
+    return kind, (f"{_head(s, v)}: die quadratische Platzierung streut die Bauteile auf {de(q['spread'], 2)} der Streuung der Plätze, {_overlap_text(q['overlap'], n)}. Nach der Rundung durch eine Zuordnung kostet die Anordnung "
                   f"**{num(q['cost'])}** gegen {_refname(v)} {num(v['ref'])} (Lücke **{pct(q['gap'], 1)}**"
                   + (f"; mittlere Kosten aller Anordnungen {pct(v['gap_mean'], 1)} über dem Optimum" if v["mean"] is not None else "") + f"). Nach {s.reweights} Umgewichtungen: Streuung {de(b['spread'], 2)}, stetige Länge {pct(b['length'] / q['length'])} der quadratischen Lösung, "
                   f"Kosten {num(b['cost'])} (Lücke {pct(b['gap'], 1)}).")
@@ -198,7 +204,7 @@ def verdict_system(s: Settings, v: dict):
 def verdict_collapse(s: Settings, curve: list):
     """Streuung und Lücke gegen die Zahl der Pads."""
     txt = "; ".join(f"{c['p']} Pads: Streuung {de(c['spread'], 2)}, Überlappung {c['overlap']}, Lücke {pct(c['gap'], 1)}" for c in curve)
-    return "info", f"Gleiche Instanz, quadratische Platzierung: {txt}. Ohne Pads fallen alle Bauteile auf einen Punkt; mit Pads wächst die Streuung, die Lücke nach der Rundung sinkt in der Regel (eine Instanz, kein Befund über die Familie)."
+    return "info", f"Gleiche Instanz, quadratische Platzierung: {txt}. Ohne Pads fallen alle Bauteile auf einen Punkt. Mehr Pads bedeuten nicht immer mehr Streuung oder eine kleinere Lücke (eine Instanz, kein Befund über die Familie)."
 
 
 def verdict_factor(s: Settings, curve: list):
@@ -225,7 +231,7 @@ def verdict_sweep_pads(n: int, rows: list):
     nb = "; ".join(f"{p} Pads: besser in {sums[p]['b_better']}, schlechter in {sums[p]['b_worse']} von {sums[p]['count']}" for p in ps if p)
     return "info", (f"Bei n = {n}, Median der Lücke der quadratischen Platzierung über {sums[ps[0]]['count']} Instanzen je Zahl der Pads: {txt}. Die Umgewichtung ({C.DEFAULT_REWEIGHTS} Schritte) ist gegenüber der quadratischen Platzierung nach der Rundung {nb}; "
                     f"das Optimum treffen quadratisch {', '.join(str(sums[p]['hit_q']) for p in ps)} und umgewichtet {', '.join(str(sums[p]['hit_b']) for p in ps)} Instanzen ({', '.join(str(p) for p in ps)} Pads)."
-                    + ("" if exact else " Der Vergleichswert ist die beste von 100 Abstiegen: obere Grenze der Lücke."))
+                    + ("" if exact else " Der Vergleichswert ist die beste von 100 Abstiegen: Die Lücke ist eine untere Grenze der wahren Lücke."))
 
 
 def verdict_sweep_factor(rows: list):

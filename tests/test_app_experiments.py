@@ -89,4 +89,4 @@ def test_the_comparison_buttons_fill_their_sections(monkeypatch):
     at.button(key="small_button").click().run()
     assert not at.exception and "Pad-Gewicht gegen das Grundgewicht, 6 Instanzen mit 4 Pads" in _texts(at) and "Zahl der Umgewichtungen, 6 Instanzen" in _texts(at)
     at.button(key="large_button").click().run()
-    assert not at.exception and "Bei n = 12, Median der Lücke" in _texts(at) and "obere Grenze der Lücke" in _texts(at)
+    assert not at.exception and "Bei n = 12, Median der Lücke" in _texts(at) and "untere Grenze der wahren Lücke" in _texts(at) and "obere Grenze der Lücke" not in _texts(at)

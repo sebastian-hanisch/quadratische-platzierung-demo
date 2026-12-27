@@ -32,7 +32,7 @@ def build_pdf(s: Settings, v: dict) -> bytes:
     q, b = v["q"], v["b"]
     ref_name = "Optimum (aufgezählt)" if v["exact"] else "Beste gefundene Lösung (obere Grenze)"
     rows = [(ref_name, num(v["ref"])), ("Rundung, quadratisch (Kosten)", num(q["cost"])), ("Lücke, quadratisch", pct(q["gap"], 1)), ("Streuung der stetigen Orte, quadratisch", de(q["spread"], 2)),
-            ("Überlappung (Bauteile mit gleichem nächsten Platz)", q["overlap"]), (f"Rundung nach {s.reweights} Umgewichtungen (Kosten)", num(b["cost"])), ("Lücke, umgewichtet", pct(b["gap"], 1)),
+            ("Überlappung (n minus verschiedene nächste Plätze)", q["overlap"]), (f"Rundung nach {s.reweights} Umgewichtungen (Kosten)", num(b["cost"])), ("Lücke, umgewichtet", pct(b["gap"], 1)),
             ("Streuung, umgewichtet", de(b["spread"], 2)), ("Stetige Länge, umgewichtet / quadratisch", pct(b["length"] / q["length"]) if q["length"] else "-")]
     pdf.set_font("Helvetica", "B", 9)
     pdf.cell(110, 6, "Kennzahl", border=1)

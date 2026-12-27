@@ -160,7 +160,7 @@ def nearest_slots(inst, X) -> np.ndarray:
 
 
 def overlap(inst, X) -> int:
-    """Zahl der Bauteile, die mit einem anderen denselben nächsten Platz haben (n − Zahl verschiedener nächster Plätze)."""
+    """n − Zahl verschiedener nächster Plätze: so viele Bauteile sind an ihrem nächsten Platz überzählig."""
     return int(inst.n - len(set(nearest_slots(inst, X).tolist())))
 
 
